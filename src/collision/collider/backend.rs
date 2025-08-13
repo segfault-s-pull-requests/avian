@@ -321,9 +321,11 @@ fn init_collider_constructors(
         }
         #[cfg(feature = "collider-from-mesh")]
         let mesh = if constructor.requires_mesh() {
-            let mesh_handle = mesh_handles.get(entity).unwrap_or_else(|_| panic!(
-                "Tried to add a collider to entity {name} via {constructor:#?} that requires a mesh, \
-                but no mesh handle was found"));
+            let Ok(mesh_handle) = mesh_handles.get(entity) else { 
+                error!(entity = %entity, "Tried to add a collider to entity {name} via {constructor:#?} that requires a mesh, but no mesh handle was found");
+                commands.entity(entity).remove::<ColliderConstructor>();
+                continue;
+            };
             let mesh = meshes.get(mesh_handle);
             if mesh.is_none() {
                 // Mesh required, but not loaded yet
